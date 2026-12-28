@@ -1,6 +1,6 @@
 # OberonWatt 0.4.0 · Decky für PS5 Bazzite
 
-Spiel schließen, ZIP unverändert in Decky über Einstellungen → Entwickler → Installation aus ZIP laden. Das Plugin benötigt Root-Rechte für ps5-perf und die Taktgrenzen. Es ist unabhängig vom Bazzite-Projekt. Die Tests simulieren die Hardware.
+Spiel schließen, ZIP unverändert in Decky über Einstellungen → Entwickler → Installation aus ZIP laden. Das Plugin benötigt Root-Rechte für ps5-perf und die Taktgrenzen. Es ist unabhängig vom Bazzite-Projekt. Die automatisierten Tests simulieren die Hardware. Im Praxistest mit Version 0.4.0 auf einer originalen PS5 mit Bazzite lag der Verbrauch mit HOST ECO+ bei **127 W an der Steckdose**.
 
 ## HOST-Profile im Spiel
 
