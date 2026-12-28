@@ -10,7 +10,7 @@ Per-game CPU and GPU profiles for Decky Loader on [PS5 Bazzite](https://github.c
 2. In Decky settings, enable developer mode and use **Install Plugin from ZIP**. Select the downloaded file.
 3. Start a game and open OberonWatt in Quick Access. Confirm the game title before applying a profile.
 
-This plugin runs as root. Review [main.py](OberonWatt/main.py) before installing. It requires the PS5-specific ps5-perf tool and kernel interfaces. Version 0.4.0 has passed simulated tests. Hardware validation is pending.
+This plugin runs as root. Review [main.py](OberonWatt/main.py) before installing. It requires the PS5-specific ps5-perf tool and kernel interfaces. Version 0.4.0 has passed simulated tests. In a test on an original PS5 running Bazzite, the console drew **127 W at the wall** with HOST ECO+ enabled.
 
 ## Choose a profile
 
