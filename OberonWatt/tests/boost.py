@@ -40,6 +40,9 @@ async def run():
         assert "error" in await p.sync_budget(0,True,True,True)
         assert boost.read_text()=="1"
         gov.write_text("oberon")
+        assert "1/2" in (await p.sync_budget(0,True,True,True))["error"]
+        assert boost.read_text()=="1"
+        p.healthy_since-=3
         await p.sync_budget(0,True,True,True)
         assert boost.read_text().strip()=="0"
         await p._unload()

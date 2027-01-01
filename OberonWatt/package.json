@@ -1,6 +1,6 @@
 {
   "name": "oberon-watt",
-  "version": "0.4.0",
+  "version": "0.8.0-alpha.2",
   "type": "module",
   "scripts": {
     "build": "rollup -c"

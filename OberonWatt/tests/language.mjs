@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+let tick, calls=[], app={appid:3259780,display_name:"FFR"};
+globalThis.setInterval=(cb)=>{tick=cb;return 0};
+globalThis.SP_JSX={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})};
+globalThis.SP_REACT={useState:()=>[0,()=>{}],useEffect:cb=>cb()};
+globalThis.DFL={};
+globalThis.window={SteamUIStore:{MainRunningApp:app},
+__DECKY_SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED_deckyLoaderAPIInit:{
+connect:()=>({_version:3,callable:()=>async (w,inspect,manual,paused,eco,cpuCap,gpuCap)=>{calls.push(w);if(failOnce){failOnce=false;return {error:"retry"}}if(pause)await pause;if(rejected&&w)return {error:"rejected"};return {cpuCap,gpuCap,watts:w||173,paused,boost:!paused,eco,owner:eco?"host":"boost"}}})}};
+const map=new Map();
+let pause, rejected=false,failOnce=false;
+globalThis.localStorage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+const panel=(await import("../dist/index.js")).default();
+const wait=()=>new Promise(resolve=>setImmediate(resolve));
+await wait();
+const rows=(v=panel.content.type())=>v.props.children.flat(Infinity).filter(Boolean).map(r=>r.props.children.props);
+const button=(name,v)=>rows(v).find(p=>p.onClick&&[p.children].flat().join("").includes(name));
+const slider=name=>rows().find(p=>p.label?.startsWith(name));
+window.navigator={language:"de-DE"};
+window.SteamClient={Settings:{GetCurrentLanguage:async()=>"english"}};
+rows();await wait();
+button("Advanced").onClick();await wait();
+assert(button("Start automatic control"));
+assert(button("Language · Steam · English"));
+button("Language ·").onClick();
+assert(button("Sprache · Deutsch"));
+assert.equal(map.get("oberonwatt.language"),"de");
+button("Sprache ·").onClick();
+assert(button("Language · English"));
+window.SteamClient.Settings.GetCurrentLanguage=async()=>"german";
+await wait();
+assert(button("Language · English"));
+button("Language ·").onClick();
+await wait();
+assert(button("Sprache · Steam · Deutsch"));
+assert(button("Automatisch regeln"));
+assert.equal(map.get("oberonwatt.language"),"auto");
+console.log("Steam language and overrides OK");

@@ -13,9 +13,11 @@ globalThis.localStorage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v),remov
 const panel=(await import("../dist/index.js")).default();
 const wait=()=>new Promise(resolve=>setImmediate(resolve));
 await wait();
-const rows=(v=panel.content.type())=>v.props.children.flat().filter(Boolean).map(r=>r.props.children.props);
+const rows=(v=panel.content.type())=>v.props.children.flat(Infinity).filter(Boolean).map(r=>r.props.children.props);
 const button=(name,v)=>rows(v).find(p=>p.onClick&&[p.children].flat().join("").includes(name));
 const slider=name=>rows().find(p=>p.label?.startsWith(name));
+assert(!button("110 W"));
+button("Erweitert").onClick();await wait();
 button("110 W").onClick();
 await wait();assert.equal(calls.at(-1),110);
 window.SteamUIStore.MainRunningApp=undefined;
@@ -26,7 +28,13 @@ const hostKey="oberonwatt.eco.3259780";
 map.set(hostKey,"1");
 await tick();
 assert.ok(button("Zurück zu 110 W"));
-for(const [name,expected] of [["ECO+","2327/1250"],["Balanced","2560/1875"],["Performance","3200/2125"],["ECO ·","2560/1625"]]){
+failOnce=true;button("Performance").onClick();await wait();await tick();
+assert.match(JSON.stringify(panel.content.type()),/3200\/2000 MHz · retry/);
+assert.equal(map.get(hostKey),"1");
+button("Performance").onClick();await wait();
+assert.ok(button("✓ Performance"));
+assert.doesNotMatch(JSON.stringify(panel.content.type()),/retry/);
+for(const [name,expected] of [["ECO+","2327/1250"],["Balanced","2560/1875"],["Performance","3200/2000"],["ECO ·","2560/1625"]]){
   button(name).onClick();await wait();
   assert.equal(map.get(hostKey),expected);
 }

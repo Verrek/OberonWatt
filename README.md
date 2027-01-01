@@ -1,8 +1,8 @@
 # OberonWatt
 
-Per-game CPU and GPU profiles for Decky Loader on [PS5 Bazzite](https://github.com/VivaLaVent/ps5-bazzite-deck). Independent community project for the original PS5 with Oberon power management. The plugin interface is in German.
+Per-game CPU and GPU profiles for Decky Loader on [PS5 Bazzite](https://github.com/VivaLaVent/ps5-bazzite-deck). Independent community project for the original PS5 with Oberon power management. The interface supports English and German.
 
-**[Download the Decky installer ZIP for v0.4.0](./OberonWatt-0.4.0.zip?raw=true)** · [German instructions](OberonWatt/README.md)
+**[Download the Decky installer ZIP for v0.8.0-alpha.2](./OberonWatt-0.8.0-alpha.2.zip?raw=true)** · [German instructions](OberonWatt/README.md)
 
 ## Install
 
@@ -10,9 +10,15 @@ Per-game CPU and GPU profiles for Decky Loader on [PS5 Bazzite](https://github.c
 2. In Decky settings, enable developer mode and use **Install Plugin from ZIP**. Select the downloaded file.
 3. Start a game and open OberonWatt in Quick Access. Confirm the game title before applying a profile.
 
-This plugin runs as root. Review [main.py](OberonWatt/main.py) before installing. It requires the PS5-specific ps5-perf tool and kernel interfaces. Version 0.4.0 has passed simulated tests. In a test on an original PS5 running Bazzite, the console drew **127 W at the wall** with HOST ECO+ enabled.
+This plugin runs as root. Review [main.py](OberonWatt/main.py) before installing. It requires the PS5-specific ps5-perf tool and kernel interfaces. All 38 automated test scripts passed with simulated hardware. In an earlier test of version 0.4.0 on an original PS5 running Bazzite, the console drew **127 W at the wall** with HOST ECO+ enabled.
 
-## Choose a profile
+## Automatic control (prerelease)
+
+Set a frame limit in Steam and choose the same FPS target in OberonWatt. Gamescope supplies frame times. After four stable windows near the target, the plugin can test a lower GPU ceiling even with the limiter active. If performance falls, it can restore the previous step. Optional BOOST is off by default.
+
+Advanced shows CPU and GPU sensor readings and lets you export a diagnostic CSV. These readings exclude other console components. Comparable measurements can guide the next automatic start for this game and FPS target.
+
+## Choose a manual profile
 
 Leave **BOOST sperren** off for HOST profiles. Pick a preset or adjust the sliders and select **Taktgrenzen übernehmen**. These are maximum frequencies. Both processors can clock down under light loads.
 
@@ -21,9 +27,9 @@ Leave **BOOST sperren** off for HOST profiles. Pick a preset or adjust the slide
 | ECO+ | 2,327 MHz | 1,250 MHz |
 | ECO | 2,560 MHz | 1,625 MHz |
 | Balanced | 2,560 MHz | 1,875 MHz |
-| Performance | 3,200 MHz | 2,125 MHz |
+| Performance | 3,200 MHz | 2,000 MHz |
 
-The 48 slider combinations depend on the frequencies exposed by your kernel. HOST requires the oberon and simple_ondemand governors, boost permission and initial CPU/GPU limits of 3,500/2,230 MHz. Avoid other clock controllers while using OberonWatt.
+The slider combinations depend on the frequencies exposed by your kernel. HOST requires the oberon and simple_ondemand governors, boost permission and initial CPU/GPU limits of 3,500/2,230 MHz. Avoid other clock controllers while using OberonWatt.
 
 Alternatively, select a BOOST graphics budget of 90, 110, 130, 150 or 173 W. This is a firmware request during BOOST. Wall power can differ. HOST pauses the budget. Select **Zurück zu … W** to return to the saved budget or **Profil entfernen** to clear this game's profile.
 
@@ -39,7 +45,7 @@ From the repository root with Node.js, npm and Python 3 installed.
 cd OberonWatt
 npm install --legacy-peer-deps
 npm run build
-node tests/frontend.mjs
+for test in tests/*.mjs; do node "$test" || exit 1; done
 for test in tests/*.py; do python3 -B "$test" || exit 1; done
 ```
 
@@ -47,8 +53,9 @@ The packaged frontend includes code from @decky/api. See the [bundled license](O
 
 ## Verify the installer
 
-SHA-256 for OberonWatt-0.4.0.zip
+SHA-256 for OberonWatt-0.8.0-alpha.2.zip
 
 ```
-c550536b60141b8064c2816c0850505fa1c6d3470a757d03541282cd4b199637
+817e8c85cba5e8a15fc966ec6221b28983242b0b685216653588927a92acea10
 ```
+
