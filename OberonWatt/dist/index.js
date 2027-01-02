@@ -1,6 +1,6 @@
 const targets = [30, 40, 45, 48, 50, 60, 90, 120];
-const cpuGrid = [2327, 2560, 3200];
-const gpuGrid = [1250, 1375, 1500, 1625, 1750, 1875, 2000];
+const cpuGrid = [800, 1280, 1600, 1829, 1969, 2327, 2560, 3200];
+const gpuGrid = [500, 625, 750, 875, 1000, 1125, 1250, 1375, 1500, 1625, 1750, 1875, 2000];
 const starts = [{
   cpu: 2327,
   gpu: 1250
@@ -56,7 +56,7 @@ class Efficiency {
     this.records = [];
     try {
       const data = JSON.parse(localStorage.getItem(this.key) || "[]");
-      if (Array.isArray(data) && data.length <= 21) {
+      if (Array.isArray(data) && data.length <= cpuGrid.length * gpuGrid.length) {
         for (const x of data) {
           if (x && cpuGrid.some(c => gpuGrid.some(g => x.pair === c + "/" + g)) && [x.w, x.fps, x.p95, x.time].every(Number.isFinite) && x.w > 0 && x.w <= 1000 && x.fps >= goal * .99 && x.fps <= 500 && x.p95 > 0 && x.p95 * goal <= 1050 && !this.records.some(r => r.pair === x.pair)) this.records.push(x);
         }
@@ -190,14 +190,16 @@ class AutoEco {
     this.steady = 0;
     this.smooth = 0;
     this.onTarget = 0;
+    this.tails = [];
+    this.anchor = 0;
     this.last = void 0;
     this.at = 0;
     this.hold = 0;
     this.start = 0;
     this.note = "Warte auf Messung";
     this.steps = {
-      cpu: cpuGrid,
-      gpu: gpuGrid
+      cpu: cpuGrid.filter(v => v >= 2327),
+      gpu: gpuGrid.filter(v => v >= 1250)
     };
     this.trial = void 0;
     this.blocked = {
@@ -281,6 +283,8 @@ class AutoEco {
     this.reserve = this.bad = this.steady = this.smooth = this.onTarget = 0;
     this.spare = [];
     this.headroom = 0;
+    this.tails = [];
+    this.anchor = 0;
   }
   reset(note) {
     this.returnSteps = this.rushUntil = 0;
@@ -341,7 +345,7 @@ class AutoEco {
     return this.note + countdown + (load ? " · GPU " + Math.round(load) + " %" : "") + (this.memory ? " · Zuletzt stabil " + this.memory + " MHz" : "");
   }
   observe(s, now) {
-    var _this$trial;
+    var _this$trial, _this$trial2, _this$trial3, _this$trial4;
     // A missed confirmation must never carry a candidate into a later tick.
     this.candidate = "";
     if (s.reason || !s.source || !Number.isSafeInteger(s.stamp) || s.stamp < 0 || !Number.isFinite(s.fps) || s.fps < 10 || s.fps > 500 || !Number.isFinite(s.p95) || s.p95 <= 0 || s.p95 > 200) {
@@ -449,26 +453,41 @@ class AutoEco {
     this.headroom = s.fps >= this.goal * 1.10 && cost <= 1 ? this.headroom + 1 : 0;
     // A flat FPS signal can conceal spare capacity. Test one step, never infer a cap.
     const direct = this.live && !!this.fastSource;
-    this.onTarget = direct && good && s.fps <= this.goal * 1.01 && cost <= 1.05 ? this.onTarget + 1 : 0;
-    const probe = direct && (this.onTarget >= 4 || this.headroom >= 4 || this.headroom > 0 && this.spare.length >= 6 && this.spare.slice(-6).every(Boolean));
+    // Retain the initial normalized P95 across consecutive GPU reductions.
+    // A slowly worsening frame time must not become the next reference.
+    const capped = direct && s.fps >= this.goal * .99 && s.fps <= this.goal * 1.01 && cost <= 1.24;
+    if (capped) {
+      this.tails.push(cost);
+      if (this.tails.length > 4) this.tails.shift();
+    } else this.tails = [];
+    this.onTarget = this.tails.length;
+    const mean = this.tails.reduce((a, b) => a + b, 0) / Math.max(1, this.onTarget);
+    const baseline = (_this$trial = this.trial) === null || _this$trial === void 0 ? void 0 : _this$trial.baseline;
+    const needed = ((_this$trial2 = this.trial) === null || _this$trial2 === void 0 ? void 0 : _this$trial2.axis) === "cpu" || this.caps.gpu < 1250 ? 4 : 2;
+    const passing = baseline !== undefined && this.onTarget >= needed && mean <= baseline * 1.08 && mean <= 1.18;
+    const startProbe = this.onTarget === 4 && mean <= 1.16;
+    const follow = passing && ((_this$trial3 = this.trial) === null || _this$trial3 === void 0 ? void 0 : _this$trial3.axis) === "gpu" && now >= this.trial.until;
+    this.anchor = follow ? baseline : startProbe ? mean : 0;
+    const probe = direct && (!!this.anchor || this.headroom >= 4 || this.headroom > 0 && this.spare.length >= 6 && this.spare.slice(-6).every(Boolean));
     this.bad = poor ? this.bad + 1 : 0;
     const delay = Math.ceil((this.hold - now) / 1000);
     const ready = probe || this.reserve >= 4 || spare && this.spare.length === 8 && margin >= 6 || this.smooth >= 10;
-    const quickTrial = !!((_this$trial = this.trial) !== null && _this$trial !== void 0 && _this$trial.quick);
+    const quickTrial = !!((_this$trial4 = this.trial) !== null && _this$trial4 !== void 0 && _this$trial4.quick);
     const finished = this.trial && now >= this.trial.until;
-    const revert = this.trial && (this.bad >= 2 || s.fps < this.goal * .8 || finished && (!good || !quickTrial && count < 4));
+    const failed = baseline !== undefined ? !passing && this.headroom < needed : !good || !quickTrial && count < 4;
+    const revert = this.trial && (this.bad >= 2 || s.fps < this.goal * .8 || finished && failed || baseline !== undefined && poor);
     if (finished && !revert && this.shortCount && now - this.shortAt < 850) {
       this.note = "FPS-Rückgang prüfen";
       return;
     }
     if (finished && !revert) this.trial = undefined;
-    if ((this.steady >= 8 || finished && this.steady >= 4) && !this.trial) this.candidate = this.caps.cpu + "/" + this.caps.gpu;
+    if ((this.steady >= 8 || finished && (passing || this.steady >= 4)) && !this.trial) this.candidate = this.caps.cpu + "/" + this.caps.gpu;
     const emergency = s.fps < this.goal * .8;
     this.near = !this.trial && !poor && s.fps >= this.goal * .95 && s.fps < this.goal * .99 ? this.near + 1 : 0;
     const narrow = this.near >= 5 && now >= this.retryNear && this.live;
     const up = emergency || this.bad >= 2 || !!revert || narrow;
-    const progress = this.onTarget ? "Ziel stabil " + Math.min(4, this.onTarget) + "/4" : direct && this.headroom ? "Reserve " + Math.min(4, this.headroom) + "/4" : this.reserve > 0 ? "Reserve " + Math.min(4, this.reserve) + "/4" : spare ? margin + "/8 Reserve · 6 nötig" : good ? "Ziel halten" : "Reserve fehlt";
-    this.note = poor ? "Mehr Leistung prüfen · 1/2" : progress + (delay > 0 ? " · noch " + delay + " s" : !good ? " · Ziel knapp" : "");
+    const progress = baseline !== undefined ? "Spartest prüfen" : this.onTarget === 4 && !startProbe ? "Bildzeiten schwanken" : this.onTarget ? "Ziel stabil " + Math.min(4, this.onTarget) + "/4" : direct && this.headroom ? "Reserve " + Math.min(4, this.headroom) + "/4" : this.reserve > 0 ? "Reserve " + Math.min(4, this.reserve) + "/4" : spare ? margin + "/8 Reserve · 6 nötig" : good ? "Ziel halten" : "Reserve fehlt";
+    this.note = poor ? "Mehr Leistung prüfen · 1/2" : progress + (delay > 0 ? " · noch " + delay + " s" : !good && !capped ? " · Ziel knapp" : "");
     if (!up && this.shortCount && now - this.shortAt < 850) {
       this.note = "FPS-Rückgang prüfen";
       return;
@@ -546,7 +565,8 @@ class AutoEco {
       gpu
     } = this.caps;
     // GPU utilization is telemetry only. Try the smaller GPU steps first.
-    const order = up && this.gpuMisses >= 2 ? ["cpu", "gpu"] : ["gpu", "cpu"];
+    const cpuFirst = up ? this.gpuMisses >= 2 || cpu < 2327 && gpu >= 1250 : gpu <= 1250 && cpu > 2327;
+    const order = cpuFirst ? ["cpu", "gpu"] : ["gpu", "cpu"];
     const skipped = [];
     const direct = this.live && !!this.fastSource;
     let next;
@@ -566,12 +586,27 @@ class AutoEco {
           skipped.push(key.toUpperCase() + " · Takt nicht gemeldet");
           continue;
         }
-        const v = grid[i + (up ? 1 : -1)];
+        let v = grid[i + (up ? 1 : -1)];
+        const floor = key === "cpu" ? 2327 : 1250;
+        // After a sustained loss, recover to the known ECO+ range one axis at a time.
+        if (up && !narrow && this.caps[key] < floor && grid.includes(floor)) v = floor;
         if (v === undefined) {
           skipped.push(key.toUpperCase() + " · " + (up ? "Maximum" : "Minimum"));
           continue;
         }
         if (!up) {
+          if (v < floor) {
+            const fullWindow = this.anchor && this.onTarget === 4 || this.headroom >= 4;
+            const adjacent = key === "gpu" ? gpu - v === 125 : cpuGrid.indexOf(cpu) - cpuGrid.indexOf(v) === 1;
+            if (!adjacent) {
+              skipped.push(key.toUpperCase() + " · Zwischenstufe fehlt");
+              continue;
+            }
+            if (!direct || quick || !fullWindow) {
+              skipped.push(key.toUpperCase() + " · Reserve abwarten");
+              continue;
+            }
+          }
           if (now < this.retryAt(key)) {
             skipped.push(key.toUpperCase() + " · Testpause");
             continue;
@@ -613,7 +648,7 @@ class AutoEco {
             continue;
           }
           const need = direct ? 8 : 15;
-          if (key === "cpu" && cpu - v > 300 && !quick && this.reserve < 4 && this.smooth < need) {
+          if (key === "cpu" && cpu - v > 300 && !quick && this.reserve < 4 && this.smooth < need && !(this.anchor && this.onTarget === 4 && this.tails.every(x => x <= 1.16))) {
             skipped.push("CPU · stabil " + this.smooth + "/" + need);
             continue;
           }
@@ -629,7 +664,7 @@ class AutoEco {
     }
     if (!next || !axis) {
       if (quick) this.returnSteps = 0;
-      this.note = up ? "Ziel verfehlt · Auto-Maximum" : cpu === 2327 && gpu === 1250 ? "ECO+ stabil" : skipped.join(" · ") || "Ziel halten";
+      this.note = up ? "Ziel verfehlt · Auto-Maximum" : cpu === this.steps.cpu[0] && gpu === this.steps.gpu[0] ? cpu === 2327 && gpu === 1250 ? "ECO+ stabil" : "Minimum stabil" : skipped.join(" · ") || "Ziel halten";
       return;
     }
     const label = axis.toUpperCase() + " " + next[axis] + " MHz";
@@ -645,12 +680,14 @@ class AutoEco {
       this.lastFailure[axis] = now;
       this.blocked[axis] = now + 90000;
     }
-    const dwell = quick ? axis === "cpu" ? 5500 : 2500 : direct && axis === "gpu" && (this.onTarget >= 4 || this.headroom >= 4) ? 11500 : 15000;
+    const baseline = !up && !quick && direct && this.anchor ? this.anchor : undefined;
+    const dwell = !up && (next.cpu < 2327 || next.gpu < 1250) ? 11500 : baseline ? axis === "gpu" ? 5500 : 11500 : quick ? axis === "cpu" ? 5500 : 2500 : direct && axis === "gpu" && (this.onTarget >= 4 || this.headroom >= 4) ? 11500 : 15000;
     this.trial = up ? undefined : {
       axis,
       previous: this.caps,
       until: now + dwell,
-      quick
+      quick,
+      baseline
     };
     if (quick) {
       this.returnSteps--;
@@ -658,7 +695,7 @@ class AutoEco {
     }
     this.hold = now + (up ? 30000 : dwell);
     this.note = (revert ? "Zurück · " : up ? "Mehr Leistung · " : "Spartest · ") + label;
-    this.fastAfter = now + (quick ? 500 : 1000);
+    this.fastAfter = now + (quick || baseline || next.cpu < 2327 || next.gpu < 1250 ? 500 : 1000);
     const previous = this.caps;
     this.caps = next;
     this.clearWindow();
@@ -774,6 +811,7 @@ const messages = {
   "Taktstufe fehlt · Startprofil": "Missing clock step · initial profile",
   "Ziel verfehlt": "Below target",
   "Auto-Maximum": "Automatic limit reached",
+  "Minimum stabil": "Minimum stable",
   "ECO+ stabil": "ECO+ stable",
   "Grenzen halten": "Holding limits",
   "Ziel stabil": "Stable target",
@@ -789,6 +827,8 @@ const messages = {
   " testen": " trial",
   "Zurück": "Restored",
   "Mehr Leistung": "Boost",
+  "Spartest prüfen": "Checking lower limit",
+  "Bildzeiten schwanken": "Uneven frame times",
   "Spartest": "Lower limit trial",
   "Verbinde …": "Connecting …",
   "Messlücke": "Gap in data",
@@ -1406,14 +1446,14 @@ async function tick(fast = false) {
           return;
         }
         if (change) {
-          var _session$trial;
+          var _session$trial, _session$trial2;
           const done = performance.now();
           record("confirmed", undefined, useEco, done - sent);
           if (session) {
             session.powerAfter = done + 500;
             session.efficiency.interrupt();
           }
-          if (session && session === auto && (_session$trial = session.trial) !== null && _session$trial !== void 0 && _session$trial.quick) {
+          if (session && session === auto && ((_session$trial = session.trial) !== null && _session$trial !== void 0 && _session$trial.quick || (_session$trial2 = session.trial) !== null && _session$trial2 !== void 0 && _session$trial2.baseline)) {
             session.fastAfter = Math.max(session.fastAfter, done + 500);
             session.freshAfter = Math.max(session.freshAfter, done + 2500);
           }
@@ -1428,13 +1468,22 @@ async function tick(fast = false) {
           if (draft === before) draft = useEco;
         }
         if (!session && !manual && !request && !auto && resumeBase >= 0 && encode(useEco) === encode(profiles[resumeBase]) && wanted && !paused) {
-          var _auto$efficiency$best, _auto$efficiency$best2, _result$cpuSteps2, _result$gpuSteps2;
+          var _auto$efficiency$best, _result$cpuSteps2, _result$gpuSteps2;
           // control_meter requires confirmed HOST limits. Reconcile on the next pass.
           profileError = "";
           auto = newSession(resumeBase, true);
-          const stable = [decode((_auto$efficiency$best = (_auto$efficiency$best2 = auto.efficiency.best) === null || _auto$efficiency$best2 === void 0 ? void 0 : _auto$efficiency$best2.pair) !== null && _auto$efficiency$best !== void 0 ? _auto$efficiency$best : null), decode(auto.memory)].find(pair => {
+          // Learned pairs have already passed AutoEco grid validation.
+          // Re-test deep limits in the new scene before using them again.
+          const stable = [(_auto$efficiency$best = auto.efficiency.best) === null || _auto$efficiency$best === void 0 ? void 0 : _auto$efficiency$best.pair, auto.memory].map(value => {
+            if (!value) return null;
+            const [cpu, gpu] = value.split("/").map(Number);
+            return {
+              cpu: Math.max(cpu, 2327),
+              gpu: Math.max(gpu, 1250)
+            };
+          }).find(pair => {
             var _result$cpuSteps, _result$gpuSteps;
-            return pair && ((_result$cpuSteps = result.cpuSteps) === null || _result$cpuSteps === void 0 ? void 0 : _result$cpuSteps.includes(pair.cpu)) && ((_result$gpuSteps = result.gpuSteps) === null || _result$gpuSteps === void 0 ? void 0 : _result$gpuSteps.includes(pair.gpu));
+            return pair && pair.cpu >= 2327 && pair.gpu >= 1250 && ((_result$cpuSteps = result.cpuSteps) === null || _result$cpuSteps === void 0 ? void 0 : _result$cpuSteps.includes(pair.cpu)) && ((_result$gpuSteps = result.gpuSteps) === null || _result$gpuSteps === void 0 ? void 0 : _result$gpuSteps.includes(pair.gpu));
           });
           if (stable && (_result$cpuSteps2 = result.cpuSteps) !== null && _result$cpuSteps2 !== void 0 && _result$cpuSteps2.includes(stable.cpu) && (_result$gpuSteps2 = result.gpuSteps) !== null && _result$gpuSteps2 !== void 0 && _result$gpuSteps2.includes(stable.gpu)) {
             auto.caps = stable;

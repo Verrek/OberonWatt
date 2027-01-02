@@ -320,7 +320,7 @@ async function tick(fast=false){
             session.powerAfter=done+500;
             session.efficiency.interrupt();
           }
-          if(session&&session===auto&&session.trial?.quick){
+          if(session&&session===auto&&(session.trial?.quick||session.trial?.baseline)){
             session.fastAfter=Math.max(session.fastAfter,done+500);
             session.freshAfter=Math.max(session.freshAfter,done+2500);
           }
@@ -336,8 +336,14 @@ async function tick(fast=false){
            wanted && !paused){
           // control_meter requires confirmed HOST limits. Reconcile on the next pass.
           profileError="";auto=newSession(resumeBase,true);
-          const stable=[decode(auto.efficiency.best?.pair??null),decode(auto.memory)].find(pair=>
-            pair&&result.cpuSteps?.includes(pair.cpu)&&result.gpuSteps?.includes(pair.gpu));
+          // Learned pairs have already passed AutoEco grid validation.
+          // Re-test deep limits in the new scene before using them again.
+          const stable=[auto.efficiency.best?.pair,auto.memory].map(value=>{
+            if(!value)return null;
+            const [cpu,gpu]=value.split("/").map(Number);
+            return {cpu:Math.max(cpu,2327),gpu:Math.max(gpu,1250)};
+          }).find(pair=>
+            pair&&pair.cpu>=2327&&pair.gpu>=1250&&result.cpuSteps?.includes(pair.cpu)&&result.gpuSteps?.includes(pair.gpu));
           if(stable&&result.cpuSteps?.includes(stable.cpu)&&result.gpuSteps?.includes(stable.gpu)){
             auto.caps=stable;
             auto.freshAfter=performance.now()+2500;

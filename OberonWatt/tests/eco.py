@@ -47,7 +47,7 @@ async def run():
         av.write_text('1625000000')
         initial = await eco()
         assert initial['eco'] and watts==110
-        assert initial["cpuSteps"] == [2560, 3200] and initial["gpuSteps"] == [1625]
+        assert initial["cpuSteps"] == [800, 2560, 3200] and initial["gpuSteps"] == [1625]
         assert caps()==(2560000,1625000000) and boost.read_text()=='1'
         assert (await p.sync_budget(0,False,False,False,True))['eco']
         await p.sync_budget(110,True,True)
@@ -72,7 +72,7 @@ async def run():
         frequencies.write_text("3200000 2560000 2327000 1969000")
         hw=pol/"cpuinfo_max_freq"
         hw.write_text("3500000")
-        assert (await host(2560,1625))["cpuSteps"]==[2327,2560,3200,3500]
+        assert (await host(2560,1625))["cpuSteps"]==[1969,2327,2560,3200,3500]
         assert (await host(3500,2000))["eco"] and caps()==(3500000,2000000000)
         assert (await host(2560,1875))["eco"]
         hw.write_text("3200000")
@@ -105,8 +105,8 @@ async def run():
         await p.sync_budget(0,False)
         assert watts==173 and caps()==baseline
         full = await host(3200,2000)
-        assert full["cpuSteps"] == [2327, 2560, 3200, 3500]
-        assert full["gpuSteps"] == [1250, 1375, 1500, 1625, 1750, 1875, 2000]
+        assert full["cpuSteps"] == [800, 1280, 1600, 1829, 1969, 2327, 2560, 3200, 3500]
+        assert full["gpuSteps"] == [500, 625, 750, 875, 1000, 1125, 1250, 1375, 1500, 1625, 1750, 1875, 2000]
         (pol/'scaling_min_freq').write_text('2560000')
         (gpu/'min_freq').write_text('1875000000')
         restricted = await host(3200,2000)

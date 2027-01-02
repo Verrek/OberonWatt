@@ -2,7 +2,15 @@
 
 Per-game CPU and GPU profiles for Decky Loader on [PS5 Bazzite](https://github.com/VivaLaVent/ps5-bazzite-deck). Independent community project for the original PS5 with Oberon power management. The interface supports English and German.
 
-**[Download the Decky installer ZIP for v0.8.0-alpha.2](./OberonWatt-0.8.0-alpha.2.zip?raw=true)** · [German instructions](OberonWatt/README.md)
+**[Download the Decky installer ZIP for v0.9.0-alpha.2](./OberonWatt-0.9.0-alpha.2.zip?raw=true)** · [German instructions](OberonWatt/README.md)
+
+## What's new in 0.9.0-alpha.2
+
+This standalone Decky plugin compares frame times across consecutive clock reductions. With a Steam frame limit active, it can test GPU ceilings below ECO+ in 125 MHz steps and evaluate the CPU separately. On supported drivers the lowest available ceilings are 800 MHz CPU and 500 MHz GPU. These are experimental limits. The required clocks depend on the scene. The manual presets stay unchanged.
+
+If you installed the experimental 0.10 system service, uninstall it before using this plugin to avoid two controllers writing clock limits.
+
+[Previous 0.8.0-alpha.2 installer](./OberonWatt-0.8.0-alpha.2.zip?raw=true)
 
 ## Install
 
@@ -10,7 +18,7 @@ Per-game CPU and GPU profiles for Decky Loader on [PS5 Bazzite](https://github.c
 2. In Decky settings, enable developer mode and use **Install Plugin from ZIP**. Select the downloaded file.
 3. Start a game and open OberonWatt in Quick Access. Confirm the game title before applying a profile.
 
-This plugin runs as root. Review [main.py](OberonWatt/main.py) before installing. It requires the PS5-specific ps5-perf tool and kernel interfaces. All 38 automated test scripts passed with simulated hardware. In an earlier test of version 0.4.0 on an original PS5 running Bazzite, the console drew **127 W at the wall** with HOST ECO+ enabled.
+This plugin runs as root. Review [main.py](OberonWatt/main.py) before installing. It requires the PS5-specific ps5-perf tool and kernel interfaces. All 40 automated test scripts passed with simulated hardware. In an earlier test of version 0.4.0 on an original PS5 running Bazzite, the console drew **127 W at the wall** with HOST ECO+ enabled.
 
 ## Automatic control (prerelease)
 
@@ -53,9 +61,9 @@ The packaged frontend includes code from @decky/api. See the [bundled license](O
 
 ## Verify the installer
 
-SHA-256 for OberonWatt-0.8.0-alpha.2.zip
+SHA-256 for OberonWatt-0.9.0-alpha.2.zip
 
 ```
-817e8c85cba5e8a15fc966ec6221b28983242b0b685216653588927a92acea10
+0cf2184688f9746e7904794df695ede7693e4c7b0f73b17dc0b9793528bcf089
 ```
 

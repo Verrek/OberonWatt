@@ -1,10 +1,18 @@
-# OberonWatt 0.8.0-alpha.2 · PS5 Bazzite
+# OberonWatt 0.9.0-alpha.2 · PS5 Bazzite
 
 Spiel schließen und die ZIP unverändert in Decky über Einstellungen → Entwickler → Installation aus ZIP laden. Das Plugin benötigt Root-Rechte für ps5-perf und die Taktgrenzen. Diese Alpha wurde mit simulierten Geräten getestet. Die Prüfung auf einer echten PS5 steht aus.
 
+## Automatik unter ECO+
+
+Bei aktiver Gamescope-Messung prüft die Automatik auch tiefere HOST-Grenzen. Sie nutzt ausschließlich vom Treiber gemeldete Stufen oberhalb oder auf dem aktuellen Minimum. Die GPU kann in 125-MHz-Schritten bis 500 MHz sinken. Unterhalb von 2327 MHz kann die CPU 1969, 1829, 1600, 1280 und 800 MHz testen. Fehlende Zwischenstufen werden beim Absenken nicht übersprungen. Die manuellen Profile bleiben unverändert.
+
+Unter ECO+ braucht ein weiterer Schritt vier geeignete Messfenster, in der Regel etwa zwölf Sekunden. Ein misslungener Test führt zur vorherigen Kombination zurück. Bei anhaltend deutlichem FPS-Verlust kann die Regelung pro Achse direkt zur ECO+-Grenze zurückkehren. Bei einem Neustart werden gelernte Werte mindestens auf 2327/1250 MHz angehoben. Die tieferen Stufen wurden mit simulierten Geräten getestet. Ihre Eignung im Spiel hängt von Szene und Hardware ab.
+
 ## Sparversuche bei begrenzten FPS
 
-Steam behält die Kontrolle über das FPS-Limit. OberonWatt wertet die Gamescope-Messungen aus. Vier aufeinanderfolgende Messfenster mit 99 bis 101 % des Ziels und einer P95-Bildzeit bis 105 % des Zielbudgets erlauben einen einzelnen Sparversuch. Bei 60 FPS entspricht das 59,4 bis 60,6 FPS und höchstens 17,5 ms. Ein einzelner Messwert beweist keine freie Leistung. Der Test senkt eine GPU-Obergrenze um maximal 125 MHz. Ein Einbruch kann zur Rückkehr führen.
+Steam behält die Kontrolle über das FPS-Limit. OberonWatt wertet die Gamescope-Messungen aus. Vier aufeinanderfolgende Fenster mit 99 bis 101 % des Ziels erlauben einen ersten Test, wenn die P95-Bildzeiten im Mittel höchstens 116 % des Budgets betragen und einzeln höchstens 124 %. Bei 60 FPS entspricht das 59,4 bis 60,6 FPS und im Mittel höchstens 19,33 ms.
+
+Die Automatik senkt die GPU-Grenze um höchstens 125 MHz. Nach zwei neuen Messfenstern (etwa sechs Sekunden) kann die nächste Stufe folgen. Der P95-Mittelwert darf dabei höchstens 8 % über der ersten Referenz und höchstens bei 118 % des Budgets liegen. Bei deutlichem Leistungsverlust kann die Kurzzeitmessung den Test vorzeitig abbrechen. Die CPU wird separat über vier Fenster geprüft. Nach einem erfolgreichen Test speichert die Automatik das bestätigte Taktpaar pro Spiel und FPS-Ziel.
 
 Auch vier Fenster mit mindestens 10 % FPS-Reserve und guter Bildzeit erlauben einen Test. Nach einem gespeicherten Fehlversuch sind bei laufendem Gamescope zum Beispiel sechs Fenster mit mindestens 5 % Reserve und zuletzt mindestens 10 % ausreichend, wenn P95 im Zeitbudget liegt. Bei stabil begrenzten FPS sind es zwölf ruhige Fenster. Eine laufende Sperre nach einem fehlgeschlagenen Versuch gilt weiterhin. Ein wiederholter Fehlschlag innerhalb von zwei Minuten verhindert eine vorzeitige Freigabe. Die Anzeige nennt Wartezeiten in Sekunden oder zählt gültige Messfenster. Die Spalte reason protokolliert auch Regelentscheidungen bei slow und up.
 

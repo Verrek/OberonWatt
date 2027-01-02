@@ -218,8 +218,8 @@ def set_pause(p, pause):
 
 
 GPU = Path("/sys/class/devfreq/ps5-gpufreq")
-CPU_STEPS = (1600, 1829, 1969, 2327, 2560, 3200, 3500)
-GPU_STEPS = tuple(range(1250, 2126, 125))
+CPU_STEPS = (800, 1280, 1600, 1829, 1969, 2327, 2560, 3200, 3500)
+GPU_STEPS = tuple(range(500, 2126, 125))
 
 
 def cap_specs(cpu_mhz, gpu_mhz):
@@ -338,12 +338,12 @@ def apply_eco(p, cpu_mhz, gpu_mhz, adopt=None):
                     raise HostNotReady(f"{folder.name} {goal // (1000 if prefix else 1000000)} MHz: Taktstufe fehlt.")
                 if not 0 <= minimum <= goal <= ceiling:
                     raise RuntimeError(f"{folder.name} {goal // (1000 if prefix else 1000000)} MHz: Taktstufe nicht verfügbar oder Minimum zu hoch.")
-                # Automatic limits stay within ECO+ and Performance. The
+                # Only advertise live steps within the current policy. The
                 # wider manual range is still validated above as before.
                 if prefix == "scaling_":
-                    key, choices, unit, low, high = "cpuSteps", CPU_STEPS, 1000, 2327, 3500
+                    key, choices, unit, low, high = "cpuSteps", CPU_STEPS, 1000, 800, 3500
                 else:
-                    key, choices, unit, low, high = "gpuSteps", GPU_STEPS, 1000000, 1250, 2000
+                    key, choices, unit, low, high = "gpuSteps", GPU_STEPS, 1000000, 500, 2000
                 steps[key] = [n for n in choices if low <= n <= high
                               and minimum <= n * unit <= ceiling and str(n * unit) in allowed]
                 if p.caps:
@@ -357,7 +357,7 @@ def apply_eco(p, cpu_mhz, gpu_mhz, adopt=None):
                 cpu, gpu = (entry[0] for entry in plan.values())
                 pair = f"{cpu//1000}/{gpu//1000000}"
                 if (owner != "host" or p.writing or cpu % 1000 or gpu % 1000000
-                        or cpu//1000 not in (2327, 2560, 3200)
+                        or cpu//1000 > 3200
                         or cpu//1000 not in steps["cpuSteps"]
                         or gpu//1000000 not in steps["gpuSteps"]):
                     raise RuntimeError("HOST braucht 3500/2230 MHz als Ausgangsgrenzen.")

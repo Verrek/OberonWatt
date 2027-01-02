@@ -29,11 +29,14 @@ for(const goal of targets){
 }
 {
   const {a,run}=setup();
-  run(60,60,18);
+  run(60,60,20);
   assert.equal(a.caps.gpu,2000,"uneven frame pacing");
+}
+{
+  const {a,run}=setup();
   run(4);
   assert.equal(a.caps.gpu,1875);
-  run(3);
+  run(1);
   run(1,58);
   assert.equal(a.caps.gpu,2000);
   assert.equal(a.candidate,"","failed trial cannot be marked stable");
